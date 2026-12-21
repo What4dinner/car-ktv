@@ -34,7 +34,11 @@ main{position:relative}
 .dots i{width:.26em;height:.26em;border-radius:50%;background:var(--on);opacity:.25}
 .dots i.lit{opacity:1}
 [data-theme=ktv] .ln{font-weight:900}
-[data-theme=ktv] .u::before{content:attr(data-t);position:absolute;left:0;top:.1em;z-index:-1;color:#101010;-webkit-text-stroke:.15em #101010}
+/* KTV 描边：字本身画黑边，彩色填充放在 ::after 叠在上面。
+   不能把描边放在 z-index:-1 的伪元素里：字跳起时有 transform 和 filter，会形成独立的层，描边会盖住填充。 */
+[data-theme=ktv] .u,[data-theme=ktv] .ln.on .u{color:#101010;background:none;-webkit-text-stroke:.15em #101010}
+[data-theme=ktv] .u::after{content:attr(data-t);position:absolute;left:0;top:0;padding:inherit;color:var(--un);-webkit-text-stroke:0}
+[data-theme=ktv] .ln.on .u::after{color:transparent;background:linear-gradient(90deg,var(--on) calc(var(--p,0)*116% - 16%),var(--unsung) calc(var(--p,0)*116%));-webkit-background-clip:text;background-clip:text}
 [data-theme=glass] #stage{inset:15% 3vw 3vw;border-radius:28px;border:1px solid var(--edge);background:rgba(10,14,16,.34);-webkit-mask-image:none;mask-image:none}
 [data-theme=glass] #stage .list{left:3vw;right:3vw}
 [data-theme=night] #bg{display:none}
