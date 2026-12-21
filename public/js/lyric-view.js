@@ -1,4 +1,4 @@
-import { groups, progress } from "./karaoke.js";
+import { groups, fillAt } from "./karaoke.js";
 
 const LEAD_MS = 3500, GAP_MS = 4000, BROWSE_MS = 5000, INTRO_MS = 4500;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -34,7 +34,7 @@ export class LyricView {
       }
       if (line.sub) el.append(make("div", "sub", line.sub));
       this.list.append(el);
-      return { el, units, top: 0, mid: 0 };
+      return { el, units, line, top: 0, mid: 0 };
     });
     this.dots = make("div", "dots"); this.dots.hidden = true;
     for (let i = 0; i < 3; i++) this.dots.append(make("i"));
@@ -117,7 +117,7 @@ export class LyricView {
 
   fill(row, t) {
     for (const u of row.units) {
-      const p = progress(u, t);
+      const p = fillAt(row.line, u, t);
       this.paint(u, p, u.long && p > 0 && p < 1 && !still.matches ? Math.sin(p * Math.PI) : 0);
     }
   }

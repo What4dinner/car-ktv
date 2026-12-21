@@ -61,3 +61,11 @@ test("正文不动：歌名本身是歌词、后面出现冒号", () => {
   assert.equal(stripCredits(src, track).length, src.length);
 });
 test("全是名单时不会删光", () => assert.equal(stripCredits(L("词：甲", "曲：乙"), track).length, 2));
+
+import { parseYrc } from "../public/js/lyrics-parse.js";
+test("网易云逐字格式 yrc", () => {
+  const l = parseYrc('{"t":0,"c":[{"tx":"作词: "},{"tx":"某人"}]}\n[1000,900](1000,400,0)海(1400,500,0)风\n[3000,800](3000,300,0)Come (3300,500,0)away');
+  assert.deepEqual(l.map(x => [x.start, x.end, x.text]), [[1000, 1900, "海风"], [3000, 3800, "Come away"]]);
+  assert.deepEqual(l[0].words, [{ text: "海", start: 1000, end: 1400 }, { text: "风", start: 1400, end: 1900 }]);
+});
+test("yrc 坏数据不出错", () => assert.deepEqual(parseYrc("[abc]\n[1,2]\nnull"), []));

@@ -59,4 +59,6 @@ export function groups(line) {
   return out;
 }
 
+// 没有逐字时间的句子整行一起亮
+export const fillAt = (line, unit, t) => line.words ? progress(unit, t) : t >= line.start ? 1 : 0;
 export const progress = (unit, t) => t <= unit.start ? 0 : t >= unit.end ? 1 : (t - unit.start) / (unit.end - unit.start);

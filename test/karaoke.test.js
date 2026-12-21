@@ -33,3 +33,14 @@ test("标点跟着前一个字", () => {
   const g = groups({ start: 0, end: 900, text: "你好，再见", words: null });
   assert.deepEqual(g.map(x => x.units.map(u => u.text).join("")), ["你", "好，", "再", "见"]);
 });
+
+import { fillAt } from "../public/js/karaoke.js";
+test("没有逐字时间：整行一起亮", () => {
+  const line = { start: 1000, end: 4000, text: "海风吹", words: null }, u = groups(line).flatMap(g => g.units);
+  assert.deepEqual(u.map(x => fillAt(line, x, 999)), [0, 0, 0]);
+  assert.deepEqual(u.map(x => fillAt(line, x, 1000)), [1, 1, 1]);
+});
+test("有逐字时间：逐字推进", () => {
+  const line = { start: 0, end: 200, text: "", words: [{ text: "a", start: 0, end: 100 }, { text: "b", start: 100, end: 200 }] };
+  assert.deepEqual(groups(line)[0].units.map(x => fillAt(line, x, 50)), [.5, 0]);
+});

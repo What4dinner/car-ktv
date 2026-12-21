@@ -8,11 +8,11 @@ const lib = (o = {}) => ({ id: 1, trackName: "海边公路", artistName: "周某
 const plus = (texts = ["海风从车窗吹进来", "前面的路慢慢亮起来"], meta = { source: "X" }) => ({ type: "Word", metadata: meta,
   lyrics: texts.map((t, i) => ({ time: 5000 + i * 4000, duration: 3000, text: t, syllabus: [...t].map((c, k) => ({ time: 5000 + i * 4000 + k * 100, duration: 100, text: c })) })) });
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function net({ get = null, search = [], kpoe = null, kpoeDelay = 0 }) {
+function net({ get = null, search = [], kpoe = null, kpoeDelay = 0, netease = null }) {
   const urls = [];
   const f = async url => {
     urls.push(String(url));
-    let j = String(url).includes("lrclib.net/api/get") ? get : String(url).includes("lrclib") ? search : kpoe;
+    let j = String(url).includes("/api/netease") ? netease : String(url).includes("lrclib.net/api/get") ? get : String(url).includes("lrclib") ? search : kpoe;
     if (j === kpoe && kpoeDelay) await wait(kpoeDelay);
     if (j instanceof Error) throw j;
     return { ok: j !== null, status: j === null ? 404 : 200, json: async () => j };
@@ -93,4 +93,36 @@ test("中文歌名配英文歌手名：按歌名反查中文歌手，再查逐�
 test("内容相同的版本只保留一个", async () => {
   const { last } = await run({ get: lib(), search: [lib({ id: 2 }), lib({ id: 3, syncedLyrics: lrc + "\n[00:20.00]多一句" })] });
   assert.equal(last.cands.length, 2);
+});
+
+const yrc = texts => texts.map((t, i) => `[${5000 + i * 4000},3000]` + [...t].map((c, k) => `(${5000 + i * 4000 + k * 100},100,0)${c}`).join("")).join("\n");
+const ne = (o = {}) => ({ id: 7, name: "海边公路", artist: "周某", ms: 60000, yrc: yrc(["海风从车窗吹进来", "前面的路慢慢亮起来"]), lrc: "", ...o });
+test("网易云逐字歌词", async () => {
+  const { last, fetch } = await run({ get: lib(), netease: ne() });
+  assert.equal(last.cands[0].source, "网易云音乐 NetEase"); assert.equal(last.cands[0].level, "word");
+  const u = new URL(fetch.urls.find(x => x.includes("/api/netease")), "http://x");
+  assert.equal(u.searchParams.get("title"), "海边公路"); assert.equal(u.searchParams.get("artist"), "周某"); assert.equal(u.searchParams.get("ms"), "60000");
+});
+test("LyricsPlus 和网易云都有逐字时，LyricsPlus 在前", async () => {
+  const shifted = ne({ yrc: yrc(["海风从车窗吹进来", "前面的路慢慢亮起来"]).replace(/(\d+),/g, (m, n) => (+n + 50) + ",") });
+  const { last } = await run({ get: lib(), kpoe: plus(), netease: shifted });
+  assert.deepEqual(last.cands.slice(0, 2).map(c => c.source), ["LyricsPlus / X", "网易云音乐 NetEase"]);
+});
+test("网易云只有逐行时也能用", async () => {
+  const { last } = await run({ netease: ne({ yrc: "", lrc: lrc }) });
+  assert.equal(last.cands[0].level, "line"); assert.equal(last.cands[0].source, "网易云音乐 NetEase");
+});
+test("网易云文本对不上 LRCLIB 时排在后面", async () => {
+  const { last } = await run({ get: lib(), netease: ne({ yrc: yrc(["今天天气真好呀", "我们去吃饭喝茶"]) }) });
+  assert.deepEqual(last.cands.map(c => c.level), ["line", "word"]);
+});
+test("英文歌手名查不到时，用中文歌手名再查网易云", async () => {
+  const urls = [], ok = j => ({ ok: j !== null, status: j === null ? 404 : 200, json: async () => j });
+  const fetch = async u => { u = decodeURIComponent(String(u)); urls.push(u);
+    if (u.includes("/api/netease")) return ok(u.includes("artist=周某") ? ne() : null);
+    if (u.includes("lyricsplus")) return ok(null);
+    if (u.includes("/get")) return ok(null);
+    return ok(u.includes("artist_name") ? [] : [lib({ id: 2, artistName: "周某" })]); };
+  let last; await loadLyrics({ ...track, artists: ["Zhou"] }, { fetch, signal: new AbortController().signal, onUpdate: u => { last = u; } });
+  assert.equal(last.cands[0].source, "网易云音乐 NetEase");
 });

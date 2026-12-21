@@ -1,8 +1,10 @@
-import { parseLrc, parseLyricsPlus, parsePlain, stripCredits, cleanTitle, norm } from "./lyrics-parse.js";
+import { parseLrc, parseLyricsPlus, parsePlain, parseYrc, stripCredits, cleanTitle, norm, sameName } from "./lyrics-parse.js";
 export { cleanTitle };
 
 const LRCLIB = "https://lrclib.net/api/";
 const LYRICSPLUS = "https://lyricsplus.binimum.org/v2/lyrics/get";
+const NETEASE = "/api/netease";
+export const NETEASE_NAME = "网易云音乐 NetEase";
 const OVERRUN_MS = 5000, DRIFT_MS = 4000, MAX_CANDS = 8;
 const LEVEL = { word: 0, line: 1, plain: 2 };
 
@@ -41,12 +43,15 @@ function pickLrclib(list, track) {
 }
 
 const han = s => new Set(s.match(/\p{Script=Han}/gu) || []);
-function sameTitle(a, b) {
-  const x = norm(cleanTitle(a)), y = norm(cleanTitle(b));
-  if (!x || !y || x.includes(y) || y.includes(x)) return true;
-  // 简体和繁体的同一个歌名，通常有一半以上的字相同
-  const p = han(x), q = han(y);
-  return p.size > 1 && q.size > 1 && [...p].filter(c => q.has(c)).length / Math.min(p.size, q.size) >= .5;
+// 歌名缺失时不算不符
+const sameTitle = (a, b) => !norm(cleanTitle(a)) || !norm(cleanTitle(b)) || sameName(a, b);
+
+// 网易云经过自己的服务器查询：Worker 已核对歌名、歌手和时长
+function fromNetease(j, track) {
+  if (!j) return null;
+  const words = stripCredits(parseYrc(j.yrc), track), lines = words.length ? words : stripCredits(parseLrc(j.lrc), track);
+  if (!fits(lines, track)) return null;
+  return { id: "netease", source: NETEASE_NAME, title: j.name || track.title, artist: j.artist || "", level: words.length ? "word" : "line", trusted: true, lines };
 }
 
 function fromLyricsPlus(j, track) {
@@ -76,16 +81,19 @@ function similar(a, b, min = .45) {
 
 export async function loadLyrics(track, { fetch, signal, onUpdate }) {
   const names = track.artists.map(norm).filter(Boolean), title = cleanTitle(track.title), artist = track.artists[0] || "";
-  let raw = [], plus = null, failed = false, sent = "";
+  let raw = [], plus = null, ne = null, failed = false, sent = "";
   const ask = (url, params, timeout) => getJson(url + "?" + new URLSearchParams(params), { fetch, signal, timeout }).catch(() => { failed = true; return null; });
   const askPlus = async by => {
     plus = fromLyricsPlus(await ask(LYRICSPLUS, { title, artist: by, album: track.album || "", duration: Math.round(track.ms / 1000) }, 8000), track);
+  };
+  const askNe = async by => {
+    ne = fromNetease(await ask(NETEASE, { title, artist: by, ms: track.ms }, 8000), track) || ne;
   };
   const emit = done => {
     if (signal.aborted) return;
     const libs = pickLrclib(raw, track);
     const ref = libs.find(c => names.some(n => norm(c.artist).includes(n)));
-    const extra = plus ? [ref ? align(plus, ref) : plus] : [];
+    const extra = [plus, ne].filter(Boolean).map(c => ref ? align(c, ref) : c);
     const texts = new Set();
     const cands = [...extra, ...libs].sort((a, b) => b.trusted - a.trusted || LEVEL[a.level] - LEVEL[b.level])
       .filter(c => { const k = c.level + c.lines.map(l => l.start + l.text).join("\n"); return !texts.has(k) && texts.add(k); }).slice(0, MAX_CANDS);
@@ -103,16 +111,20 @@ export async function loadLyrics(track, { fetch, signal, onUpdate }) {
     if (!raw.some(x => x && x.syncedLyrics) && !signal.aborted) raw = raw.concat(await ask(LRCLIB + "search", { track_name: title }, 12000) || []);
     emit(false);
   })();
-  await Promise.all([lib, askPlus(artist).then(() => emit(false))]);
+  await Promise.all([lib, askPlus(artist).then(() => emit(false)), askNe(artist).then(() => emit(false))]);
 
   // Spotify 常把中文歌手显示成英文名，逐字来源用英文名查不到：反查中文名再试一次
-  if ((!plus || plus.level !== "word") && !signal.aborted) {
+  const word = c => c && c.level === "word";
+  if ((!word(plus) || !word(ne)) && !signal.aborted) {
     const known = x => names.some(n => norm(x.artistName).includes(n));
     const find = () => raw.filter(x => x && x.artistName && !known(x) && Math.abs((x.duration || 0) - track.ms / 1000) <= 2)
       .sort((a, b) => han(b.artistName).size - han(a.artistName).size)[0];
     if (!find() && han(title).size && !han(artist).size) raw = raw.concat(await ask(LRCLIB + "search", { track_name: title }, 12000) || []);
     const other = find(), first = plus;
-    if (other) { await askPlus(other.artistName); if (!plus || (first && plus.level !== "word")) plus = first; }
+    if (other) {
+      await Promise.all([word(plus) ? null : askPlus(other.artistName), word(ne) ? null : askNe(other.artistName)]);
+      if (!plus || (first && plus.level !== "word")) plus = first;
+    }
   }
   emit(true);
 }

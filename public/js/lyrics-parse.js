@@ -67,11 +67,36 @@ export function parseLyricsPlus(json) {
   return out.sort((a, b) => a.start - b.start);
 }
 
+// 网易云逐字格式：[行开始,行时长](字开始,字时长,0)字(…)字
+export function parseYrc(text) {
+  const out = [];
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const m = raw.match(/^\[(\d+),(\d+)\](.*)$/);
+    if (!m) continue;
+    const parts = m[3].split(/\((\d+),(\d+),-?\d+\)/), words = [];
+    for (let i = 1; i + 2 < parts.length; i += 3) if (parts[i + 2]) words.push({ text: parts[i + 2], start: +parts[i], end: +parts[i] + +parts[i + 1] });
+    const sung = words.filter(w => /\S/.test(w.text)), line = squash(words.map(w => w.text).join(""));
+    if (!sung.length || !line) continue;
+    out.push({ start: sung[0].start, end: Math.max(...sung.map(w => w.end)), text: line, sub: "", words });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
 export const parsePlain = text => String(text || "").split(/\r?\n/).map(squash).filter(Boolean)
   .map(t => ({ start: 0, end: 0, text: t, sub: "", words: null }));
 
 export const cleanTitle = s => s.replace(/\s+[-–—]\s+.*$/, "").replace(/\s*[(\[（【].*?[)\]）】]/g, "").trim() || s;
 export const norm = s => (s || "").toLowerCase().normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "");
+
+// 名字是否指同一首歌或同一个人：包含关系，或简繁体之间一半以上的汉字相同
+const han = s => new Set(s.match(/\p{Script=Han}/gu) || []);
+export function sameName(a, b) {
+  const x = norm(cleanTitle(a || "")), y = norm(cleanTitle(b || ""));
+  if (!x || !y) return false;
+  if (x.includes(y) || y.includes(x)) return true;
+  const p = han(x), q = han(y);
+  return p.size > 1 && q.size > 1 && [...p].filter(c => q.has(c)).length / Math.min(p.size, q.size) >= .5;
+}
 
 const ROLE = "作?詞|作?词|作?曲|填词|填詞|谱曲|詞曲|词曲|编曲|編曲|改编|制作人?|製作人?|监制|監製|出品人?|发行|發行|混音|母带|母帶|录音|錄音|和声|和聲|吉他|贝斯|貝斯|鼓|钢琴|鋼琴|键盘|弦乐|弦樂|企划|統籌|统筹|配唱|OP|SP|ISRC";
 const CREDIT = new RegExp(`^(?:(?:${ROLE})[^:：]{0,14}[:：]|(?:lyrics?|music|written|composed|produced|arranged|composer|lyricist|producer|arranger|mixed|mastered)(?:\\s+by)?\\s*[:：])`, "i");

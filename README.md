@@ -33,15 +33,18 @@ Tap the screen to show the controls: themes (Cover glow, Frosted, KTV outline, D
 ## Where the lyrics come from
 
 - [LyricsPlus](https://lyricsplus.binimum.org): word-level timing. It's an unofficial public service and may stop working at any time.
-- [LRCLIB](https://lrclib.net): an open lyrics database, mostly with line-level timing. Without word timing, the timing of each word is estimated.
+- [NetEase Cloud Music](https://music.163.com): word-level timing for many songs. NetEase doesn't allow web pages to query it directly, so your deployment's server looks it up, checking the title, artist and length to avoid cover versions.
+- [LRCLIB](https://lrclib.net): an open lyrics database, mostly with line-level timing.
 
-The two sources are checked against each other so a different song's lyrics don't show up. If the lyrics are wrong, tap "Other lyrics".
+Word-synced lyrics fill in word by word. Line-synced lyrics light up a whole line at a time.
+
+The sources are checked against each other so a different song's lyrics don't show up. If the lyrics are wrong, tap "Other lyrics".
 
 ## Privacy
 
 - Your Spotify sign-in stays in the car's browser. It never passes through or is stored on the server.
 - When you scan, the phone passes a one-time authorization code to the car through the server. The code can't be exchanged without the PKCE secret held by the car. It's deleted as soon as it's read, and kept for 10 minutes at most.
-- To find lyrics, the song title, artist, album and length are sent to the two lyrics services above.
+- To find lyrics, the song title, artist, album and length are sent to the lyrics services above. NetEase lookups go through your server and use 1 to 2 server requests per new song.
 - No analytics, no ads, no accounts.
 
 ## Deploy to Cloudflare (free)
@@ -109,7 +112,7 @@ The Redirect URI each user enters in their Spotify app is then `https://ktv.exam
 | `public/js/themes.js`, `palette.js` | Cover colors and the five themes, keeping text readable |
 | `public/js/i18n.js` | English and Chinese text |
 | `public/js/pairing.js`, `auth.js` | QR pairing and Spotify sign-in (PKCE) |
-| `src/worker.js` | Cloudflare version: serves the page and relays the one-time code |
+| `src/worker.js` | Cloudflare version: serves the page, relays the one-time code, looks up NetEase lyrics |
 | `server/node-server.js` | Self-hosted version: the same API, with data in memory |
 
 There's no build step. Edit a file and reload the browser.
