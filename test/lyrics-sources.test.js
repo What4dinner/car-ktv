@@ -90,3 +90,7 @@ test("中文歌名配英文歌手名：按歌名反查中文歌手，再查逐�
   let last; await loadLyrics({ ...track, artists: ["Zhou"] }, { fetch, signal: new AbortController().signal, onUpdate: u => { last = u; } });
   assert.equal(last.cands[0].level, "word");
 });
+test("内容相同的版本只保留一个", async () => {
+  const { last } = await run({ get: lib(), search: [lib({ id: 2 }), lib({ id: 3, syncedLyrics: lrc + "\n[00:20.00]多一句" })] });
+  assert.equal(last.cands.length, 2);
+});

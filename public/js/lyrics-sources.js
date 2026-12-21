@@ -86,7 +86,9 @@ export async function loadLyrics(track, { fetch, signal, onUpdate }) {
     const libs = pickLrclib(raw, track);
     const ref = libs.find(c => names.some(n => norm(c.artist).includes(n)));
     const extra = plus ? [ref ? align(plus, ref) : plus] : [];
-    const cands = [...extra, ...libs].sort((a, b) => b.trusted - a.trusted || LEVEL[a.level] - LEVEL[b.level]).slice(0, MAX_CANDS);
+    const texts = new Set();
+    const cands = [...extra, ...libs].sort((a, b) => b.trusted - a.trusted || LEVEL[a.level] - LEVEL[b.level])
+      .filter(c => { const k = c.level + c.lines.map(l => l.start + l.text).join("\n"); return !texts.has(k) && texts.add(k); }).slice(0, MAX_CANDS);
     const key = cands.map(c => c.id + c.level).join();
     if (!done && (!cands.length || key === sent)) return;
     sent = key;
