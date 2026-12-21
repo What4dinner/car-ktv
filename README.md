@@ -50,9 +50,11 @@ npx wrangler login
 npm run deploy
 ```
 
-部署完会得到 `https://ktv.<你的子域>.workers.dev`。子域是你的 Cloudflare 账户子域，第一次在后台打开 Workers & Pages 时选择，之后也可以在账户设置里修改，选短一点的更好。
+官方实例在 **https://ktv.zhumian.ca/**，直接用就行，不需要自己部署。
 
-**选好网址再分享出去。** 每个用户都会把这个网址填进自己的 Spotify 应用，网址变了，大家都要重新改。想换名字，就在第一次部署前修改 `wrangler.jsonc` 里的 `name`。
+想部署自己的一份：先修改 `wrangler.jsonc` 里的 `routes`，换成你在 Cloudflare 上的域名，例如 `ktv.example.com`，部署时会自动建好 DNS 记录。没有域名的话，删掉 `routes`，并把 `workers_dev` 改成 `true`，网址就是 `https://ktv.<你的账户子域>.workers.dev`。
+
+**选好网址再分享出去。** 每个用户都会把这个网址填进自己的 Spotify 应用，网址变了，大家都要重新改。
 
 本地开发：运行 `npm run dev`，然后打开 `http://127.0.0.1:8787/`。Spotify 不接受 `localhost` 作为回调地址。运行 `npm test` 跑测试。
 
@@ -80,7 +82,8 @@ Open the page in your car's browser, connect Spotify, and the lyrics of whatever
 - **Two ways to connect:** scan the QR code and finish on your phone, or sign in directly on the car screen. The UI is in Chinese and English, follows the browser language, and can be switched in the top-right corner.
 - **Setup:** each user creates a free Spotify developer app (Spotify only allows the owner plus 5 added users per personal app, and the owner needs Premium), pastes its Client ID on the phone, and logs in. The phone hands a one-time authorization code to the car through the Worker. The car holds the PKCE verifier, so the code is useless to anyone else.
 - **Lyrics:** word-synced from LyricsPlus (unofficial, may disappear), line-synced from LRCLIB as a fallback, with per-word timing estimated when only line timing exists. The title, artist, album and duration are sent to both services.
-- **Deploy:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). The URL is `https://ktv.<your-subdomain>.workers.dev`; pick a short account subdomain in the Cloudflare dashboard. Settle both before sharing the link; every user registers it as their redirect URI.
+- **Use it:** https://ktv.zhumian.ca/ — no need to deploy your own.
+- **Deploy your own:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). First set `routes` in `wrangler.jsonc` to a domain on your Cloudflare account, or remove `routes` and set `workers_dev` to `true` for a `*.workers.dev` address. Settle the URL before sharing it: every user registers it as their redirect URI.
 - **Develop:** `npm run dev`, open `http://127.0.0.1:8787/`; `npm test`.
 
 Not affiliated with Spotify or Tesla. MIT licensed.

@@ -1,10 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // name 会成为网址的一部分：https://<name>.<你的子域>.workers.dev
-  // 上线后不要改，否则每个用户都要重新填写 Spotify 的 Redirect URI。
   "name": "ktv",
   "main": "src/worker.js",
   "compatibility_date": "2026-06-01",
+  // 网址：ktv.zhumian.ca。每个用户都会把它填进 Spotify 的 Redirect URI，上线后不要改。
+  // 自己部署时：把 pattern 换成你在 Cloudflare 上的域名；没有域名就删掉 routes，并把 workers_dev 改成 true。
+  "routes": [{ "pattern": "ktv.zhumian.ca", "custom_domain": true }],
+  // 只保留一个网址，避免有人把 workers.dev 地址填进 Spotify
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "PAIR", "class_name": "PairRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PairRoom"] }]
