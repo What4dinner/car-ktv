@@ -8,9 +8,11 @@ Play Spotify in the car and sing along: the lyrics fill in word by word, karaoke
 
 ## How to use
 
-Open **https://ktv.zhumian.ca/**. It's ready to use, so you don't need to deploy anything.
+> **We recommend deploying your own copy to Cloudflare.** It's free and takes a few minutes; see [Deploy to Cloudflare](#deploy-to-cloudflare-free).
+>
+> To try it first, use my deployment at [ktv.zhumian.ca](https://ktv.zhumian.ca/). It runs on Cloudflare's free plan, which has a daily request limit, so it may be unavailable for a while when many people use it.
 
-1. Park, then open the page in the car's browser.
+1. Park, then open your deployment's address in the car's browser.
 2. Connect Spotify one of two ways. You only do this once:
    - **Scan with your phone:** follow the steps on your phone to create a free Spotify app, paste its Client ID, then sign in and agree. The car switches to the lyrics on its own, so there's no typing in the car.
    - **Sign in on this screen:** do the same steps in the car's browser.
