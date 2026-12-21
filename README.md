@@ -58,6 +58,43 @@ npm run deploy
 
 本地开发：运行 `npm run dev`，然后打开 `http://127.0.0.1:8787/`。Spotify 不接受 `localhost` 作为回调地址。运行 `npm test` 跑测试。
 
+## 部署到自己的服务器
+
+不想用 Cloudflare，也可以放在任何能跑 Node.js 20 以上的服务器上（VPS、家里的 NAS 等）。网页和扫码中转由同一个程序提供，配对数据只存在内存里，不需要数据库。
+
+**HTTPS 是必须的**：Spotify 只接受 https 的回调地址，浏览器也只在 https 下提供登录要用的加密功能。所以需要一个域名，以及一个反向代理来处理证书。
+
+### 方式一：直接运行
+
+```bash
+git clone https://github.com/What4dinner/car-ktv.git
+cd car-ktv
+npm start            # 默认监听 127.0.0.1:8787，可用 PORT、HOST 环境变量修改
+```
+
+不需要 `npm install`，运行时没有第三方依赖。要长期运行，可以用 systemd、pm2 等工具守护进程。
+
+### 方式二：Docker
+
+```bash
+docker build -t car-ktv .
+docker run -d --name car-ktv --restart unless-stopped -p 127.0.0.1:8787:8787 car-ktv
+```
+
+### 配置 HTTPS（以 Caddy 为例）
+
+[Caddy](https://caddyserver.com) 会自动申请和续期证书。把域名解析到服务器后，在 `Caddyfile` 里写：
+
+```
+ktv.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+用 Nginx 也可以，把 `https://ktv.example.com` 反向代理到 `http://127.0.0.1:8787` 即可。
+
+最后，每个用户在 Spotify 应用里填写的 Redirect URI 就是 `https://ktv.example.com/`，最后的斜杠也要有。教程页面会自动显示正确的地址。
+
 ## 代码结构
 
 | 文件 | 作用 |
@@ -69,7 +106,8 @@ npm run deploy
 | `public/js/clock.js` | 根据 Spotify 每 3 秒一次的进度推算当前位置 |
 | `public/js/themes.js`, `palette.js` | 封面取色和五个主题，保证文字对比度 |
 | `public/js/pairing.js`, `auth.js` | 扫码配对和 Spotify 登录（PKCE） |
-| `src/worker.js` | 托管网页，中转一次性登录码 |
+| `src/worker.js` | Cloudflare 版：托管网页，中转一次性登录码 |
+| `server/node-server.js` | 自托管版：同样的接口，数据存在内存里 |
 
 没有编译步骤，改完刷新浏览器就能看到。
 
@@ -84,6 +122,9 @@ Open the page in your car's browser, connect Spotify, and the lyrics of whatever
 - **Lyrics:** word-synced from LyricsPlus (unofficial, may disappear), line-synced from LRCLIB as a fallback, with per-word timing estimated when only line timing exists. The title, artist, album and duration are sent to both services.
 - **Use it:** https://ktv.zhumian.ca/ — no need to deploy your own.
 - **Deploy your own:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). First set `routes` in `wrangler.jsonc` to a domain on your Cloudflare account, or remove `routes` and set `workers_dev` to `true` for a `*.workers.dev` address. Settle the URL before sharing it: every user registers it as their redirect URI.
+- **Self-host:** `npm start` (Node.js 20+, no dependencies) or `docker build -t car-ktv . && docker run -p 127.0.0.1:8787:8787 car-ktv`, behind an HTTPS reverse proxy such as Caddy (`reverse_proxy 127.0.0.1:8787`). HTTPS is required by Spotify and by the browser's crypto API.
 - **Develop:** `npm run dev`, open `http://127.0.0.1:8787/`; `npm test`.
+
+![Home screen in English](docs/images/home-en.png)
 
 Not affiliated with Spotify or Tesla. MIT licensed.
