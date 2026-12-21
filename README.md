@@ -50,7 +50,7 @@ npx wrangler login
 npm run deploy
 ```
 
-部署完会得到 `https://car-ktv.<你的子域>.workers.dev`。
+部署完会得到 `https://ktv.<你的子域>.workers.dev`。子域是你的 Cloudflare 账户子域，第一次在后台打开 Workers & Pages 时选择，之后也可以在账户设置里修改，选短一点的更好。
 
 **选好网址再分享出去。** 每个用户都会把这个网址填进自己的 Spotify 应用，网址变了，大家都要重新改。想换名字，就在第一次部署前修改 `wrangler.jsonc` 里的 `name`。
 
@@ -80,7 +80,7 @@ Open the page in your car's browser, connect Spotify, and the lyrics of whatever
 - **Two ways to connect:** scan the QR code and finish on your phone, or sign in directly on the car screen. The UI is in Chinese and English, follows the browser language, and can be switched in the top-right corner.
 - **Setup:** each user creates a free Spotify developer app (Spotify only allows the owner plus 5 added users per personal app, and the owner needs Premium), pastes its Client ID on the phone, and logs in. The phone hands a one-time authorization code to the car through the Worker. The car holds the PKCE verifier, so the code is useless to anyone else.
 - **Lyrics:** word-synced from LyricsPlus (unofficial, may disappear), line-synced from LRCLIB as a fallback, with per-word timing estimated when only line timing exists. The title, artist, album and duration are sent to both services.
-- **Deploy:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). Pick the Worker name before sharing the link; every user registers it as their redirect URI.
+- **Deploy:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). The URL is `https://ktv.<your-subdomain>.workers.dev`; pick a short account subdomain in the Cloudflare dashboard. Settle both before sharing the link; every user registers it as their redirect URI.
 - **Develop:** `npm run dev`, open `http://127.0.0.1:8787/`; `npm test`.
 
 Not affiliated with Spotify or Tesla. MIT licensed.
