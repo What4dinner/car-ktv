@@ -1,50 +1,50 @@
-# Car KTV · 车载 KTV 歌词
+# Car KTV
 
-在车里放 Spotify，屏幕上逐字显示歌词，全车人一起唱。车机浏览器打开网页，手机扫码连上 Spotify，不用在车上打字。
+**English** | [简体中文](README.zh-CN.md)
 
-*KTV-style, word-by-word lyrics for the car browser, synced to what is playing on Spotify. English below.*
+Play Spotify in the car and sing along: the lyrics fill in word by word, karaoke style, for everyone in the car to see. Open the page in the car's browser, then connect Spotify by scanning a QR code with your phone or right on the screen.
 
-![正在唱的歌词](docs/images/player.png)
+![Lyrics being sung](docs/images/player.png)
 
-## 怎么用
+## How to use
 
-网址：**https://ktv.zhumian.ca/**，直接用就行，不需要自己部署。
+Open **https://ktv.zhumian.ca/**. It's ready to use, so you don't need to deploy anything.
 
-1. 车停好后，用车机浏览器打开网页。
-2. 选一种方式连接 Spotify，只需要做一次：
-   - **用手机扫码**：在手机上按提示建一个免费的 Spotify 应用，粘贴 Client ID，登录并同意。车机会自动进入歌词页，车上不用打字。
-   - **在这块屏幕上登录**：直接在车机浏览器里完成同样的步骤。
-3. 在 Spotify 放歌就行。
+1. Park, then open the page in the car's browser.
+2. Connect Spotify one of two ways. You only do this once:
+   - **Scan with your phone:** follow the steps on your phone to create a free Spotify app, paste its Client ID, then sign in and agree. The car switches to the lyrics on its own, so there's no typing in the car.
+   - **Sign in on this screen:** do the same steps in the car's browser.
+3. Play a song on Spotify.
 
-界面有中文和英文，默认跟随浏览器语言，右上角可以切换。
+The page is in English and Chinese. It follows the browser's language, and you can switch in the top-right corner.
 
-点一下屏幕会出现控制条：切换主题（封面流光、毛玻璃、KTV 描边、白天、纯黑夜间）、调字号、调快慢、换一版歌词、退出。
+Tap the screen to show the controls: themes (Cover glow, Frosted, KTV outline, Daylight, Night black), text size, timing, other lyrics, and quit.
 
-**为什么每个人都要建自己的 Spotify 应用？** Spotify 规定，个人开发者的应用只能给拥有者和最多 5 个手动添加的人使用，而且拥有者要有 Premium。只有通过审核的企业才能开放给所有人，所以没法共用一个应用。
+**Why does everyone need their own Spotify app?** Spotify lets a personal developer app be used only by its owner and up to 5 added users, and the owner needs Premium. Opening an app to everyone requires an approved business, so one app can't be shared.
 
-| 车机首页 | 手机上的步骤 |
+| Car home screen | Steps on the phone |
 |---|---|
-| ![车机首页](docs/images/home.png) | ![手机教程](docs/images/phone.png) |
+| ![Car home screen](docs/images/home-en.png) | ![Phone setup](docs/images/phone.png) |
 
-![五个主题](docs/images/themes.png)
+![The five themes](docs/images/themes.png)
 
-## 歌词从哪来
+## Where the lyrics come from
 
-- [LyricsPlus](https://lyricsplus.binimum.org)：有逐字时间，非官方的公开服务，可能随时失效。
-- [LRCLIB](https://lrclib.net)：开放的歌词库，大多只有逐行时间。没有逐字时间时，每个字的快慢是估算的。
+- [LyricsPlus](https://lyricsplus.binimum.org): word-level timing. It's an unofficial public service and may stop working at any time.
+- [LRCLIB](https://lrclib.net): an open lyrics database, mostly with line-level timing. Without word timing, the timing of each word is estimated.
 
-两边会互相核对，防止显示错歌。歌词不对时，可以点“换一版歌词”。
+The two sources are checked against each other so a different song's lyrics don't show up. If the lyrics are wrong, tap "Other lyrics".
 
-## 隐私
+## Privacy
 
-- Spotify 的登录凭证只存在车机浏览器里，不会经过或存在服务器上。
-- 扫码时，手机会把一次性登录码经服务器转给车机。没有车机里的 PKCE 密钥，这个登录码换不到凭证；它被读取一次后立即删除，最长保留 10 分钟。
-- 查歌词时，歌名、歌手、专辑和时长会发给上面两个歌词服务。
-- 没有统计、没有广告、没有账号系统。
+- Your Spotify sign-in stays in the car's browser. It never passes through or is stored on the server.
+- When you scan, the phone passes a one-time authorization code to the car through the server. The code can't be exchanged without the PKCE secret held by the car. It's deleted as soon as it's read, and kept for 10 minutes at most.
+- To find lyrics, the song title, artist, album and length are sent to the two lyrics services above.
+- No analytics, no ads, no accounts.
 
-## 自己部署（免费）
+## Deploy to Cloudflare (free)
 
-需要 Node.js 20 以上和一个 Cloudflare 账号（免费版即可，不用绑卡）。
+You need Node.js 20 or newer and a Cloudflare account. The free plan is enough and needs no card.
 
 ```bash
 npm install
@@ -52,38 +52,38 @@ npx wrangler login
 npm run deploy
 ```
 
-想部署自己的一份：先修改 `wrangler.jsonc` 里的 `routes`，换成你在 Cloudflare 上的域名，例如 `ktv.example.com`，部署时会自动建好 DNS 记录。没有域名的话，删掉 `routes`，并把 `workers_dev` 改成 `true`，网址就是 `https://ktv.<你的账户子域>.workers.dev`。
+First, change `routes` in `wrangler.jsonc` to a domain on your Cloudflare account, such as `ktv.example.com`. Deploying creates the DNS record for you. If you don't have a domain, remove `routes` and set `workers_dev` to `true`. The address is then `https://ktv.<your-account-subdomain>.workers.dev`.
 
-**选好网址再分享出去。** 每个用户都会把这个网址填进自己的 Spotify 应用，网址变了，大家都要重新改。
+**Settle the address before you share it.** Every user enters it in their own Spotify app. If it changes, everyone has to update their settings.
 
-本地开发：运行 `npm run dev`，然后打开 `http://127.0.0.1:8787/`。Spotify 不接受 `localhost` 作为回调地址。运行 `npm test` 跑测试。
+Local development: run `npm run dev`, then open `http://127.0.0.1:8787/`. Spotify doesn't accept `localhost` as a redirect address. Run `npm test` for the tests.
 
-## 部署到自己的服务器
+## Deploy to your own server
 
-不想用 Cloudflare，也可以放在任何能跑 Node.js 20 以上的服务器上（VPS、家里的 NAS 等）。网页和扫码中转由同一个程序提供，配对数据只存在内存里，不需要数据库。
+You can also run it on any server with Node.js 20 or newer, such as a VPS or a home NAS. One program serves both the page and the QR pairing relay. Pairing data is kept in memory, so there's no database.
 
-**HTTPS 是必须的**：Spotify 只接受 https 的回调地址，浏览器也只在 https 下提供登录要用的加密功能。所以需要一个域名，以及一个反向代理来处理证书。
+**HTTPS is required.** Spotify only accepts https redirect addresses, and browsers only provide the encryption that sign-in needs over https. So you need a domain and a reverse proxy to handle the certificate.
 
-### 方式一：直接运行
+### Option 1: run it directly
 
 ```bash
 git clone https://github.com/What4dinner/car-ktv.git
 cd car-ktv
-npm start            # 默认监听 127.0.0.1:8787，可用 PORT、HOST 环境变量修改
+npm start            # listens on 127.0.0.1:8787; change with the PORT and HOST environment variables
 ```
 
-不需要 `npm install`，运行时没有第三方依赖。要长期运行，可以用 systemd、pm2 等工具守护进程。
+There's no `npm install` step: it has no runtime dependencies. To keep it running, use a process manager such as systemd or pm2.
 
-### 方式二：Docker
+### Option 2: Docker
 
 ```bash
 docker build -t car-ktv .
 docker run -d --name car-ktv --restart unless-stopped -p 127.0.0.1:8787:8787 car-ktv
 ```
 
-### 配置 HTTPS（以 Caddy 为例）
+### Set up HTTPS (Caddy example)
 
-[Caddy](https://caddyserver.com) 会自动申请和续期证书。把域名解析到服务器后，在 `Caddyfile` 里写：
+[Caddy](https://caddyserver.com) gets and renews certificates automatically. Point your domain at the server, then put this in your `Caddyfile`:
 
 ```
 ktv.example.com {
@@ -91,40 +91,25 @@ ktv.example.com {
 }
 ```
 
-用 Nginx 也可以，把 `https://ktv.example.com` 反向代理到 `http://127.0.0.1:8787` 即可。
+Nginx works too: reverse-proxy `https://ktv.example.com` to `http://127.0.0.1:8787`.
 
-最后，每个用户在 Spotify 应用里填写的 Redirect URI 就是 `https://ktv.example.com/`，最后的斜杠也要有。教程页面会自动显示正确的地址。
+The Redirect URI each user enters in their Spotify app is then `https://ktv.example.com/`, including the final slash. The setup page shows the correct address automatically.
 
-## 代码结构
+## Code layout
 
-| 文件 | 作用 |
+| File | What it does |
 |---|---|
-| `public/js/lyrics-sources.js` | 查找、核对、排序歌词 |
-| `public/js/lyrics-parse.js` | 解析 LRC / LyricsPlus，去掉片头的制作人名单 |
-| `public/js/karaoke.js` | 把一句拆成逐个填色的字，估算没有逐字时间的歌 |
-| `public/js/lyric-view.js` | 歌词滚动和填色 |
-| `public/js/clock.js` | 根据 Spotify 每 3 秒一次的进度推算当前位置 |
-| `public/js/themes.js`, `palette.js` | 封面取色和五个主题，保证文字对比度 |
-| `public/js/pairing.js`, `auth.js` | 扫码配对和 Spotify 登录（PKCE） |
-| `src/worker.js` | Cloudflare 版：托管网页，中转一次性登录码 |
-| `server/node-server.js` | 自托管版：同样的接口，数据存在内存里 |
+| `public/js/lyrics-sources.js` | Finds, checks and ranks lyrics |
+| `public/js/lyrics-parse.js` | Parses LRC and LyricsPlus, removes credits at the start |
+| `public/js/karaoke.js` | Splits a line into words to fill, estimates timing when there's no word timing |
+| `public/js/lyric-view.js` | Lyric scrolling and filling |
+| `public/js/clock.js` | Works out the current position from Spotify's progress, which arrives every 3 seconds |
+| `public/js/themes.js`, `palette.js` | Cover colors and the five themes, keeping text readable |
+| `public/js/i18n.js` | English and Chinese text |
+| `public/js/pairing.js`, `auth.js` | QR pairing and Spotify sign-in (PKCE) |
+| `src/worker.js` | Cloudflare version: serves the page and relays the one-time code |
+| `server/node-server.js` | Self-hosted version: the same API, with data in memory |
 
-没有编译步骤，改完刷新浏览器就能看到。
-
----
-
-## English
-
-Open the page in your car's browser, connect Spotify, and the lyrics of whatever Spotify is playing fill in word by word, karaoke style.
-
-- **Two ways to connect:** scan the QR code and finish on your phone, or sign in directly on the car screen. The UI is in Chinese and English, follows the browser language, and can be switched in the top-right corner.
-- **Setup:** each user creates a free Spotify developer app (Spotify only allows the owner plus 5 added users per personal app, and the owner needs Premium), pastes its Client ID on the phone, and logs in. The phone hands a one-time authorization code to the car through the Worker. The car holds the PKCE verifier, so the code is useless to anyone else.
-- **Lyrics:** word-synced from LyricsPlus (unofficial, may disappear), line-synced from LRCLIB as a fallback, with per-word timing estimated when only line timing exists. The title, artist, album and duration are sent to both services.
-- **Use it:** https://ktv.zhumian.ca/ — no need to deploy your own.
-- **Deploy your own:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). First set `routes` in `wrangler.jsonc` to a domain on your Cloudflare account, or remove `routes` and set `workers_dev` to `true` for a `*.workers.dev` address. Settle the URL before sharing it: every user registers it as their redirect URI.
-- **Self-host:** `npm start` (Node.js 20+, no dependencies) or `docker build -t car-ktv . && docker run -p 127.0.0.1:8787:8787 car-ktv`, behind an HTTPS reverse proxy such as Caddy (`reverse_proxy 127.0.0.1:8787`). HTTPS is required by Spotify and by the browser's crypto API.
-- **Develop:** `npm run dev`, open `http://127.0.0.1:8787/`; `npm test`.
-
-![Home screen in English](docs/images/home-en.png)
+There's no build step. Edit a file and reload the browser.
 
 Not affiliated with Spotify or Tesla. MIT licensed.
