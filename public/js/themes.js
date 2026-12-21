@@ -1,9 +1,6 @@
 import { mix, contrast } from "./palette.js";
 
-export const THEMES = [
-  { id: "flow", name: "封面流光" }, { id: "glass", name: "毛玻璃" }, { id: "ktv", name: "KTV 描边" },
-  { id: "day", name: "白天" }, { id: "night", name: "纯黑夜间" }
-];
+export const THEMES = ["flow", "glass", "ktv", "day", "night"].map(id => ({ id }));
 const WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = [21, 25, 28], DARK = [16, 20, 22], PANEL = [10, 14, 16];
 const css = c => `rgb(${c.map(v => Math.round(v)).join(", ")})`;
 export const rgbOf = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);

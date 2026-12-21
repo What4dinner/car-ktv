@@ -18,10 +18,11 @@ export function parsePairState(state) {
 // 两块屏幕显示同样的 4 位数，防止扫到别人的二维码
 export const checkCode = id => String([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 10000).padStart(4, "0");
 
+// 失败时抛出的 message 是 i18n 的键名
 export async function sendCode(id, code, clientId) {
   const r = await fetch("/api/pair/" + id, { method: "POST", body: JSON.stringify({ code, clientId }) });
-  if (r.status === 409) throw new Error("这个二维码已经用过了，请在车机上刷新后重新扫码。");
-  if (!r.ok) throw new Error("没能把登录结果传给车机，请重新扫码。");
+  if (r.status === 409) throw new Error("pairUsed");
+  if (!r.ok) throw new Error("pairFailed");
 }
 // 返回 { code, clientId }；过期返回 null
 export async function waitForCode(id, signal) {

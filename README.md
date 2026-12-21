@@ -8,9 +8,13 @@
 
 ## 怎么用
 
-1. 车停好后，用车机浏览器打开网页，屏幕上会出现二维码。
-2. 用手机扫码，按页面提示建一个免费的 Spotify 应用，粘贴 Client ID。只需要做一次。
-3. 在手机上登录 Spotify 并同意，车机会自动进入歌词页。之后在 Spotify 放歌就行。
+1. 车停好后，用车机浏览器打开网页。
+2. 选一种方式连接 Spotify，只需要做一次：
+   - **用手机扫码**：在手机上按提示建一个免费的 Spotify 应用，粘贴 Client ID，登录并同意。车机会自动进入歌词页，车上不用打字。
+   - **在这块屏幕上登录**：直接在车机浏览器里完成同样的步骤。
+3. 在 Spotify 放歌就行。
+
+界面有中文和英文，默认跟随浏览器语言，右上角可以切换。
 
 点一下屏幕会出现控制条：切换主题（封面流光、毛玻璃、KTV 描边、白天、纯黑夜间）、调字号、调快慢、换一版歌词、退出。
 
@@ -71,8 +75,9 @@ npm run deploy
 
 ## English
 
-Open the page in your car's browser, scan the QR code with your phone, and the lyrics of whatever Spotify is playing fill in word by word, karaoke style.
+Open the page in your car's browser, connect Spotify, and the lyrics of whatever Spotify is playing fill in word by word, karaoke style.
 
+- **Two ways to connect:** scan the QR code and finish on your phone, or sign in directly on the car screen. The UI is in Chinese and English, follows the browser language, and can be switched in the top-right corner.
 - **Setup:** each user creates a free Spotify developer app (Spotify only allows the owner plus 5 added users per personal app, and the owner needs Premium), pastes its Client ID on the phone, and logs in. The phone hands a one-time authorization code to the car through the Worker. The car holds the PKCE verifier, so the code is useless to anyone else.
 - **Lyrics:** word-synced from LyricsPlus (unofficial, may disappear), line-synced from LRCLIB as a fallback, with per-word timing estimated when only line timing exists. The title, artist, album and duration are sent to both services.
 - **Deploy:** `npm install && npx wrangler login && npm run deploy` (Cloudflare free plan). Pick the Worker name before sharing the link; every user registers it as their redirect URI.

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Car KTV · 车载歌词</title>
-<meta name="description" content="在车里跟着 Spotify 唱歌，歌词逐字显示。">
+<title>Car KTV</title>
+<meta name="description" content="Sing along in the car: word-by-word lyrics for Spotify. 在车里跟着 Spotify 唱歌，歌词逐字显示。">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&display=swap">
@@ -12,67 +12,81 @@
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
+<button class="lang" id="lang" hidden></button>
 
 <main id="home" hidden>
   <section class="join">
-    <h1>手机扫码，开始唱</h1>
+    <h1 data-i18n="homeTitle"></h1>
+    <p class="lead" data-i18n="homeLead"></p>
     <p class="err" id="home-err" role="alert" hidden></p>
-    <button id="qr" aria-label="刷新二维码"></button>
-    <p id="qr-note" role="status"></p>
-    <div class="row"><button id="demo">先看演示</button><button id="manual">不用手机，手动输入</button></div>
+    <div class="ways">
+      <section class="way">
+        <h2 data-i18n="scanTitle"></h2>
+        <p data-i18n="scanText"></p>
+        <button id="qr" data-i18n-label="qrRefresh"></button>
+        <p id="qr-note" role="status"></p>
+      </section>
+      <div class="or" data-i18n="or"></div>
+      <section class="way">
+        <h2 data-i18n="screenTitle"></h2>
+        <p data-i18n="screenText"></p>
+        <button class="main" id="manual" data-i18n="screenButton"></button>
+      </section>
+    </div>
+    <button id="demo" data-i18n="demo"></button>
   </section>
   <section class="preview" aria-hidden="true"><div class="stage" id="home-stage"></div></section>
 </main>
 
 <main id="connect" hidden><div class="sheet">
-  <h1 id="connect-title">连接 Spotify</h1>
-  <p id="check" hidden>车机屏幕上的数字是 <b id="check-code"></b> 吗？一致再继续。</p>
+  <h1 id="connect-title"></h1>
+  <p id="check" hidden></p>
   <p class="err" id="connect-err" role="alert" hidden></p>
 
   <section id="quick" hidden>
-    <p>这台设备之前连过，直接登录就行。</p>
-    <button class="main" id="quick-login">登录 Spotify</button>
-    <button id="show-steps">重新设置</button>
+    <p data-i18n="quickText"></p>
+    <button class="main" id="quick-login" data-i18n="login"></button>
+    <button id="show-steps" data-i18n="resetup"></button>
   </section>
 
   <ol id="steps">
     <li>
-      <h2>建一个 Spotify 应用</h2>
-      <p>免费，只需要做一次，要用有 Premium 的账号。打开后台，点 Create app，按下面填写，最后勾选同意条款并点 Save。</p>
-      <a class="button" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">打开 Spotify 后台</a>
+      <h2 data-i18n="step1"></h2>
+      <p data-i18n="step1Text"></p>
+      <a class="button" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" data-i18n="openDashboard"></a>
       <dl class="form">
-        <div><dt>App name</dt><dd>Car KTV</dd><button data-copy="Car KTV">复制</button></div>
-        <div><dt>App description</dt><dd>Lyrics for my car</dd><button data-copy="Lyrics for my car">复制</button></div>
-        <div><dt>Redirect URIs</dt><dd id="ruri"></dd><button id="copy-ruri">复制</button></div>
-        <div><dt>APIs used</dt><dd>如果有这一项，勾选 Web API</dd></div>
+        <div><dt>App name</dt><dd>Car KTV</dd><button data-copy="Car KTV" data-i18n="copy"></button></div>
+        <div><dt>App description</dt><dd>Lyrics for my car</dd><button data-copy="Lyrics for my car" data-i18n="copy"></button></div>
+        <div><dt>Redirect URIs</dt><dd id="ruri"></dd><button id="copy-ruri" data-i18n="copy"></button></div>
+        <div><dt>APIs used</dt><dd data-i18n="apisUsed"></dd></div>
       </dl>
     </li>
     <li>
-      <h2>粘贴 Client ID</h2>
-      <p>保存后，应用页面上会显示 Client ID。只要这一个，不需要 Client secret。</p>
+      <h2 data-i18n="step2"></h2>
+      <p data-i18n="step2Text"></p>
       <label for="cid">Client ID</label>
-      <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 位字母和数字" aria-describedby="cid-note">
+      <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="cidPlaceholder" aria-describedby="cid-note">
       <p id="cid-note" role="status"></p>
     </li>
     <li>
-      <h2>登录并同意</h2>
-      <p>只读取“正在播放什么歌”，不会控制你的播放，也看不到你的歌单。</p>
-      <button class="main" id="login" disabled>登录 Spotify</button>
+      <h2 data-i18n="step3"></h2>
+      <p data-i18n="step3Text"></p>
+      <button class="main" id="login" disabled data-i18n="login"></button>
     </li>
   </ol>
 
-  <details><summary>遇到问题</summary>
+  <details><summary data-i18n="help"></summary>
     <dl class="faq">
-      <dt>显示 INVALID_CLIENT 或 redirect URI 不对</dt><dd>Redirect URIs 要和上面的地址完全一样，包括最后的斜杠。填好后要点 Add，再点 Save。</dd>
-      <dt>家人想用自己的账号</dt><dd>在应用的 User Management 里加上对方的 Spotify 账号，最多 5 人。</dd>
-      <dt>没有 Premium</dt><dd>Spotify 要求建应用的账号有 Premium。没有的话可以先看演示。</dd>
+      <dt data-i18n="faq1q"></dt><dd data-i18n="faq1a"></dd>
+      <dt data-i18n="faq2q"></dt><dd data-i18n="faq2a"></dd>
+      <dt data-i18n="faq3q"></dt><dd data-i18n="faq3a"></dd>
     </dl>
   </details>
-  <button id="back">返回</button>
-  <p class="fine">登录凭证只存在车机浏览器里。查歌词时，歌名、歌手、专辑和时长会发给 LRCLIB 和 LyricsPlus。本项目与 Spotify、Tesla 没有关系。</p>
+  <button id="back" data-i18n="back"></button>
+  <p class="fine" data-i18n="fine"></p>
 </div></main>
 
-<main id="sent" hidden><div class="sheet"><h1 id="sent-title">正在连接车机…</h1><p id="sent-text" role="status"></p></div></main>
+<main id="sent" hidden><div class="sheet"><h1 id="sent-title"></h1><p id="sent-text" role="status"></p></div></main>
 
 <main id="player" hidden>
   <div class="stage" id="stage"></div>
@@ -80,11 +94,11 @@
   <div id="intro"><div id="intro-title"></div><div id="intro-artist"></div></div>
   <div id="notice" role="status"></div>
   <div id="bar">
-    <div class="group" id="themes" role="group" aria-label="主题"></div>
+    <div class="group" id="themes" role="group" data-i18n-label="themes"></div>
     <div class="group">
-      <button id="small" aria-label="字号减小">A−</button><button id="big" aria-label="字号增大">A+</button>
-      <button id="later" aria-label="歌词延后 0.1 秒">慢一点</button><output id="off"></output><button id="sooner" aria-label="歌词提前 0.1 秒">快一点</button>
-      <button id="alt">换一版歌词</button><button id="quit">退出</button>
+      <button id="small" data-i18n-label="smaller">A−</button><button id="big" data-i18n-label="bigger">A+</button>
+      <button id="later" data-i18n="later" data-i18n-label="laterLabel"></button><output id="off"></output><button id="sooner" data-i18n="sooner" data-i18n-label="soonerLabel"></button>
+      <button id="alt" data-i18n="alt"></button><button id="quit" data-i18n="quit"></button><button id="lang-bar"></button>
     </div>
     <div id="credit"></div>
   </div>
