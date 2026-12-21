@@ -8,6 +8,8 @@
 
 ## 怎么用
 
+网址：**https://ktv.zhumian.ca/**，直接用就行，不需要自己部署。
+
 1. 车停好后，用车机浏览器打开网页。
 2. 选一种方式连接 Spotify，只需要做一次：
    - **用手机扫码**：在手机上按提示建一个免费的 Spotify 应用，粘贴 Client ID，登录并同意。车机会自动进入歌词页，车上不用打字。
@@ -49,8 +51,6 @@ npm install
 npx wrangler login
 npm run deploy
 ```
-
-官方实例在 **https://ktv.zhumian.ca/**，直接用就行，不需要自己部署。
 
 想部署自己的一份：先修改 `wrangler.jsonc` 里的 `routes`，换成你在 Cloudflare 上的域名，例如 `ktv.example.com`，部署时会自动建好 DNS 记录。没有域名的话，删掉 `routes`，并把 `workers_dev` 改成 `true`，网址就是 `https://ktv.<你的账户子域>.workers.dev`。
 
