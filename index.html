@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>车载歌词</title>
+<style>
+:root{--bg:#0b1315;--panel:#152124;--line:#2a3a3e;--text:#f4f1ea;--dim:#93a3a5;--accent:#ffb84d;--fs:46px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{min-height:60px;min-width:60px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:20px;cursor:pointer;white-space:nowrap}
+button:disabled{opacity:.45;cursor:default}
+button:active{background:var(--line)}
+button.main{background:var(--accent);border-color:var(--accent);color:#1d1202;font-weight:700}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+#setup{height:100%;overflow:auto;padding:40px 28px}
+#setup>div{max-width:720px;margin:0 auto;display:grid;gap:22px}
+#setup h1{font-size:38px;line-height:1.25}
+#setup p{font-size:20px;line-height:1.6;color:var(--dim)}
+#setup label{font-size:20px;display:grid;gap:8px}
+#setup input{height:64px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:20px;width:100%}
+#setup code{display:block;padding:14px 16px;border-radius:12px;background:var(--panel);color:var(--text);font-size:18px;overflow-wrap:anywhere;user-select:all}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+#err{color:var(--accent)!important}
+
+#player{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:18px;padding:16px 24px}
+#art{width:72px;height:72px;border-radius:6px;background:var(--panel);object-fit:cover;flex:none}
+#art:not([src]){visibility:hidden}
+.meta{min-width:0;flex:1}
+#title{font-size:26px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#artist{font-size:19px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+#bar{height:4px;background:var(--line);flex:none}
+#fill{height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
+#lyrics{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 28px;position:relative}
+#lyrics::-webkit-scrollbar{display:none}
+#lyrics::before,#lyrics::after{content:"";display:block;height:42%}
+.l{font-size:var(--fs);line-height:1.35;font-weight:700;padding:.32em 0;color:#94a7aa;transition:color .2s;text-wrap:balance;overflow-wrap:anywhere}
+.l small{display:block;font-size:.6em;font-weight:500;margin-top:.15em}
+.l.past{color:#56666a}
+.l.on{color:var(--text)}
+.l.on small{color:var(--accent)}
+.plain .l{color:var(--text);font-weight:500;font-size:calc(var(--fs)*.75)}
+#count{height:30px;flex:none;display:flex;gap:14px;align-items:center;padding:0 28px;visibility:hidden}
+#count.show{visibility:visible}
+#count i{width:18px;height:18px;border-radius:50%;background:var(--line)}
+#count i.lit{background:var(--accent)}
+footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px 18px}
+#msg{flex:1 1 220px;font-size:17px;color:var(--dim);min-width:0;line-height:1.4}
+#off{min-width:78px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){header{padding:12px 16px}footer{padding:10px 16px 14px}#lyrics,#count{padding-left:16px;padding-right:16px}button{padding:0 14px;font-size:18px}#msg{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.l{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="setup" hidden><div>
+  <h1>让 Spotify 的歌词跟着唱</h1>
+  <p id="err" role="alert" hidden></p>
+  <label>Spotify Client ID
+    <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 位字母和数字">
+  </label>
+  <div class="row"><button class="main" id="login">连接 Spotify</button><button id="demo">先看演示</button></div>
+  <p>在 Spotify Developer Dashboard 里，把下面这个地址原样填进 Redirect URIs：</p>
+  <code id="ruri"></code>
+</div></main>
+
+<main id="player" hidden>
+  <header>
+    <img id="art" alt="">
+    <div class="meta"><div id="title">正在连接…</div><div id="artist"></div></div>
+    <button id="quit">退出</button>
+  </header>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="lyrics"></div>
+  <div id="count" aria-hidden="true"><i></i><i></i><i></i></div>
+  <footer>
+    <div id="msg" role="status"></div>
+    <button id="alt" hidden>换一版歌词</button>
+    <button id="small" aria-label="字号减小">A−</button>
+    <button id="big" aria-label="字号增大">A+</button>
+    <button id="later" aria-label="歌词延后 0.3 秒">慢一点</button>
+    <div id="off">0.0s</div>
+    <button id="sooner" aria-label="歌词提前 0.3 秒">快一点</button>
+  </footer>
+</main>
+
+<script>
+"use strict";
+/* 把 Client ID 填在这里，车里就不用手动输入。PKCE 流程下 Client ID 可以公开；不要填 Client Secret。 */
+const CLIENT_ID = "";
+
+const POLL_MS = 3000;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem("lyr_" + k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem("lyr_" + k, v); } catch(e){} },
+  del(k){ try { localStorage.removeItem("lyr_" + k); } catch(e){} }
+};
+const redirectUri = location.origin + location.pathname.replace(/index\.html$/, "");
+const clientId = () => CLIENT_ID || store.get("cid") || "";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Spotify 登录（Authorization Code + PKCE，无后端） ---------- */
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const randomStr = () => b64url(crypto.getRandomValues(new Uint8Array(48)));
+
+async function login(){
+  const id = CLIENT_ID || $("cid").value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(id)) return showSetup("Client ID 应该是 32 位字母和数字，请检查一下。");
+  if (!window.crypto || !crypto.subtle) return showSetup("登录需要 HTTPS 地址，请把网页放到 https:// 网站上再打开。");
+  store.set("cid", id);
+  const verifier = randomStr(), state = randomStr();
+  store.set("verifier", verifier); store.set("state", state);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  location.assign("https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: id, response_type: "code", redirect_uri: redirectUri, state,
+    scope: "user-read-currently-playing user-read-playback-state",
+    code_challenge_method: "S256", code_challenge: challenge
+  }));
+}
+
+class AuthError extends Error {}
+
+async function tokenRequest(params){
+  const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", body: new URLSearchParams(params) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status >= 400 && r.status < 500 && r.status !== 429) throw new AuthError(j.error_description || j.error || "HTTP " + r.status);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  store.set("access", j.access_token);
+  store.set("expires", Date.now() + (j.expires_in - 60) * 1000);
+  if (j.refresh_token) store.set("refresh", j.refresh_token);
+  return j.access_token;
+}
+async function accessToken(){
+  if (store.get("access") && Date.now() < +store.get("expires")) return store.get("access");
+  if (!store.get("refresh")) throw new AuthError("请重新登录");
+  return tokenRequest({ grant_type: "refresh_token", refresh_token: store.get("refresh"), client_id: clientId() });
+}
+function forget(){ ["access", "expires", "refresh"].forEach(store.del); }
+
+/* ---------- 播放状态 ---------- */
+let running = false, session = 0;
+let track = null, playing = false, basePos = 0, baseAt = 0;
+let offset = +(store.get("offset") || 0), fs = +(store.get("fs") || 46);
+
+const position = () => playing ? basePos + performance.now() - baseAt : basePos;
+
+function setClock(pos, isPlaying, force){
+  // 小于 250ms 的误差多半是网络抖动，忽略掉，避免歌词来回跳
+  if (!force && isPlaying && playing && Math.abs(pos - position()) < 250) return;
+  basePos = pos; baseAt = performance.now(); playing = isPlaying;
+}
+
+async function poll(){
+  const token = await accessToken();
+  const t0 = performance.now();
+  const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing?additional_types=track", {
+    headers: { Authorization: "Bearer " + token }, cache: "no-store"
+  });
+  if (r.status === 204) { idle("Spotify 现在没有在播放"); return POLL_MS; }
+  if (r.status === 401) { store.del("access"); return 500; }
+  if (r.status === 403) throw new AuthError("Spotify 拒绝了访问。请确认这个账号已加到应用的 User Management，并且应用拥有者有 Premium。");
+  if (r.status === 429) { say("Spotify 请求太频繁，稍后自动重试"); return (+r.headers.get("Retry-After") || 10) * 1000; }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  const half = (performance.now() - t0) / 2;
+  if (!j.item || j.item.type !== "track") { idle("正在播放的不是歌曲（广告或播客）"); return POLL_MS; }
+  const it = j.item, key = it.id || it.uri, changed = !track || track.key !== key;
+  if (changed) {
+    track = { key, title: it.name, artists: it.artists.map(a => a.name), album: it.album ? it.album.name : "", ms: it.duration_ms };
+    showTrack(it.album && it.album.images);
+    loadLyrics(track);
+  } else if ($("msg").dataset.net) say(track.note || "");
+  setClock((j.progress_ms || 0) + (j.is_playing ? half : 0), j.is_playing, changed);
+  // 快到结尾时提前安排下一次查询，切歌更及时
+  const left = track.ms - position();
+  return playing && left > 0 && left < POLL_MS ? left + 400 : POLL_MS;
+}
+
+async function run(){
+  const me = ++session; running = true;
+  let fails = 0;
+  while (running && me === session) {
+    let wait = POLL_MS;
+    try { wait = await poll(); fails = 0; }
+    catch (e) {
+      if (me !== session) return;
+      if (e instanceof AuthError) { stop(); forget(); return showSetup("需要重新连接 Spotify：" + e.message); }
+      fails++; say("网络不稳定，正在重试…", true);
+      wait = Math.min(POLL_MS * fails, 15000);
+    }
+    await sleep(wait);
+  }
+}
+function stop(){ running = false; session++; track = null; playing = false; lines = []; }
+
+function idle(text){
+  track = null; playing = false; basePos = 0; lines = []; cands = [];
+  $("title").textContent = text; $("artist").textContent = "放一首歌，歌词会自动出现";
+  $("art").removeAttribute("src"); $("lyrics").textContent = ""; $("alt").hidden = true; say("");
+}
+function showTrack(images){
+  $("title").textContent = track.title; $("artist").textContent = track.artists.join("、");
+  if (images && images.length) $("art").src = (images[1] || images[0]).url; else $("art").removeAttribute("src");
+}
+function say(t, net){ $("msg").textContent = t; if (net) $("msg").dataset.net = "1"; else { delete $("msg").dataset.net; if (track) track.note = t; } }
+
+/* ---------- 歌词（LRCLIB） ---------- */
+let lines = [], plain = false, cur = -2, cands = [], candIdx = 0, touchedAt = -1e9;
+const cache = new Map();
+
+async function lrclib(path, params){
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch("https://lrclib.net/api/" + path + "?" + new URLSearchParams(params), { signal: ctl.signal });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+// 去掉 "- Remastered 2011"、"(feat. X)"、"（电影主题曲）" 之类的后缀
+const cleanTitle = s => s.replace(/\s+-\s+.*$/, "").replace(/\s*[(\[（【].*?[)\]）】]/g, "").trim() || s;
+const norm = s => (s || "").toLowerCase().normalize("NFKC").replace(/[\s\p{P}]/gu, "");
+
+function rank(list, t){
+  const seen = new Set(), names = t.artists.map(norm);
+  return list.filter(x => x && !seen.has(x.id) && seen.add(x.id) && (x.syncedLyrics || x.plainLyrics || x.instrumental)).map(x => {
+    const diff = Math.abs((x.duration || 0) - t.ms / 1000), a = norm(x.artistName);
+    const sameArtist = names.some(n => n && a && (a.includes(n) || n.includes(a)));
+    return { x, diff, sameArtist, score: (x.syncedLyrics ? 40 : 0) + (sameArtist ? 25 : 0) - Math.min(diff, 30) * 2 };
+  // 歌手名对不上（例如 Jay Chou / 周杰倫）时，只接受时长几乎一致的版本
+  }).filter(c => c.sameArtist || c.diff <= 2).sort((a, b) => b.score - a.score).map(c => c.x);
+}
+
+async function loadLyrics(t){
+  lines = []; cands = []; candIdx = 0; cur = -2;
+  $("lyrics").textContent = ""; $("alt").hidden = true; say("正在找歌词…");
+  if (cache.has(t.key)) { cands = cache.get(t.key); return showCandidate(); }
+  const title = cleanTitle(t.title), artist = t.artists[0] || "";
+  const alive = () => track === t;
+  let failed = 0, found = [];
+  const safe = p => p.catch(() => { failed++; return null; });
+
+  const exactP = safe(lrclib("get", { track_name: t.title, artist_name: artist, album_name: t.album, duration: Math.round(t.ms / 1000) }));
+  const searchP = safe(lrclib("search", { track_name: title, artist_name: artist }));
+  const exact = await exactP;
+  if (!alive()) return;
+  if (exact && exact.syncedLyrics) { cands = [exact]; showCandidate(); }
+  found = [exact].concat(await searchP || []);
+  if (!alive()) return;
+  let ranked = rank(found, t);
+  if (!ranked.some(x => x.syncedLyrics)) {
+    ranked = rank(found.concat(await safe(lrclib("search", { track_name: title })) || []), t);
+    if (!alive()) return;
+  }
+  const shown = cands[0];
+  cands = shown ? [shown].concat(ranked.filter(x => x.id !== shown.id)) : ranked;
+  cands = cands.slice(0, 8);
+  if (cands.length || !failed) { cache.set(t.key, cands); if (cache.size > 60) cache.delete(cache.keys().next().value); }
+  if (shown) { $("alt").hidden = cands.length < 2; return; }
+  if (!cands.length && failed) {
+    say("歌词服务暂时连不上，10 秒后重试");
+    await sleep(10000);
+    if (alive()) loadLyrics(t);
+    return;
+  }
+  showCandidate();
+}
+
+function parseLrc(text){
+  const map = new Map(); let shift = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const o = raw.match(/^\[offset:\s*([+-]?\d+)\]/i); if (o) { shift = +o[1]; continue; }
+    const m = raw.match(/^((?:\s*\[\d+:\d+(?:[.:]\d+)?\])+)(.*)$/); if (!m) continue;
+    const words = m[2].replace(/<\d+:\d+(?:\.\d+)?>/g, "").replace(/\s+/g, " ").trim();
+    for (const s of m[1].matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g)) {
+      const at = Math.max(0, (+s[1] * 60 + +s[2]) * 1000 + (s[3] ? +("0." + s[3]) * 1000 : 0) - shift);
+      if (!map.has(at)) map.set(at, []);
+      if (words) map.get(at).push(words);
+    }
+  }
+  return [...map].map(([at, w]) => ({ at, text: w[0] || "", sub: w.slice(1).join(" ") })).sort((a, b) => a.at - b.at);
+}
+
+function showCandidate(){
+  const c = cands[candIdx]; cur = -2; touchedAt = -1e9;
+  $("alt").hidden = cands.length < 2;
+  const box = $("lyrics"); box.textContent = ""; box.scrollTop = 0; lines = []; plain = false;
+  if (!c) return say("没找到这首歌的歌词");
+  if (c.syncedLyrics) lines = parseLrc(c.syncedLyrics);
+  if (!lines.length && c.plainLyrics) { plain = true; lines = c.plainLyrics.split(/\r?\n/).map(text => ({ at: 0, text, sub: "" })); }
+  if (!lines.length) return say(c.instrumental ? "这是纯音乐" : "没找到这首歌的歌词");
+  box.classList.toggle("plain", plain);
+  for (const l of lines) {
+    const d = document.createElement("div"); d.className = "l"; d.textContent = l.text || "\u00a0";
+    if (l.sub) { const s = document.createElement("small"); s.textContent = l.sub; d.appendChild(s); }
+    box.appendChild(d); l.el = d;
+  }
+  say((plain ? "只有不带时间的歌词，按进度大致滚动 · " : "歌词：") + c.artistName + " – " + c.trackName);
+}
+
+/* ---------- 渲染 ---------- */
+function follow(el, smooth){
+  const box = $("lyrics");
+  box.scrollTo({ top: el.offsetTop - box.clientHeight * .42 + el.offsetHeight / 2, behavior: smooth ? "smooth" : "auto" });
+}
+function render(){
+  if (!track) { $("fill").style.transform = "scaleX(0)"; $("count").className = ""; return; }
+  const raw = Math.min(position(), track.ms), pos = raw + offset;
+  $("fill").style.transform = "scaleX(" + raw / track.ms + ")";
+  const box = $("lyrics"), browsing = performance.now() - touchedAt < 5000;
+  let dots = -1;
+  if (plain && lines.length) {
+    if (!browsing) box.scrollTop = (box.scrollHeight - box.clientHeight) * raw / track.ms;
+  } else if (lines.length) {
+    let i = -1; while (i + 1 < lines.length && lines[i + 1].at <= pos) i++;
+    if (i !== cur) {
+      const smooth = cur !== -2 && Math.abs(i - cur) < 4;
+      lines.forEach((l, n) => { l.el.className = "l" + (n === i ? " on" : n < i ? " past" : ""); });
+      cur = i;
+      if (!browsing) follow(lines[Math.max(i, 0)].el, smooth);
+    }
+    // 前奏 / 间奏：最后 3 秒用三个圆点倒数，方便进唱
+    const next = lines.find((l, n) => n > i && l.text);
+    const quiet = i < 0 || !lines[i].text;
+    if (quiet && next) { const left = next.at - pos; if (left > 0) dots = left > 3000 ? 0 : Math.ceil(left / 1000); }
+  }
+  $("count").className = dots >= 0 ? "show" : "";
+  [...$("count").children].forEach((d, n) => { d.className = n < dots ? "lit" : ""; });
+}
+setInterval(render, 100);
+
+/* ---------- 界面 ---------- */
+function showSetup(err){
+  $("player").hidden = true; $("setup").hidden = false;
+  $("cid").value = clientId(); $("cid").parentElement.hidden = !!CLIENT_ID; $("ruri").textContent = redirectUri;
+  $("err").hidden = !err; $("err").textContent = err || "";
+}
+function showPlayer(){ $("setup").hidden = true; $("player").hidden = false; applyPrefs(); }
+function applyPrefs(){
+  document.documentElement.style.setProperty("--fs", fs + "px");
+  $("off").textContent = (offset > 0 ? "+" : "") + (offset / 1000).toFixed(1) + "s"; cur = -2;
+}
+const nudge = d => { offset = Math.max(-10000, Math.min(10000, offset + d)); store.set("offset", offset); applyPrefs(); };
+const size = d => { fs = Math.max(26, Math.min(90, fs + d)); store.set("fs", fs); applyPrefs(); };
+
+function demo(){
+  stop(); showPlayer();
+  track = { key: "demo", title: "演示歌曲", artists: ["车载歌词"], ms: 40000 }; showTrack();
+  cands = [{ id: 0, artistName: "车载歌词", trackName: "演示", syncedLyrics:
+    "[00:05.00]海风从车窗吹进来\n[00:09.00]前面的路慢慢亮起来\n[00:13.00]你起个头 我就接下一句\n[00:17.00]\n[00:23.00]Every mile has a melody\n[00:23.00]每一公里都有旋律\n[00:27.00]唱错了也没有关系\n[00:31.00]再来一遍 从头开始" }];
+  candIdx = 0; showCandidate(); setClock(0, true, true);
+}
+
+$("login").onclick = () => login().catch(e => showSetup("登录没有成功：" + e.message));
+$("demo").onclick = demo;
+$("quit").onclick = () => { const wasDemo = track && track.key === "demo"; stop(); if (!wasDemo) forget(); showSetup(); };
+$("alt").onclick = () => { candIdx = (candIdx + 1) % cands.length; showCandidate(); };
+$("small").onclick = () => size(-6); $("big").onclick = () => size(6);
+$("later").onclick = () => nudge(-300); $("sooner").onclick = () => nudge(300);
+["touchmove", "wheel"].forEach(e => $("lyrics").addEventListener(e, () => { touchedAt = performance.now(); cur = -2; }, { passive: true }));
+document.addEventListener("visibilitychange", () => { cur = -2; });
+addEventListener("resize", () => { cur = -2; });
+
+(async function boot(){
+  // 本地测试：Spotify 不接受 localhost 作为回调地址，只接受 127.0.0.1
+  if (location.hostname === "localhost") return location.replace(location.href.replace("//localhost", "//127.0.0.1"));
+  if (location.protocol === "file:") {
+    showSetup("直接双击打开只能看演示。要连接 Spotify，请先启动本地服务器，再打开 http://127.0.0.1:5173/");
+    $("ruri").textContent = "http://127.0.0.1:5173/"; $("login").disabled = true; return;
+  }
+  const q = new URLSearchParams(location.search);
+  if (q.has("code") || q.has("error")) {
+    history.replaceState(null, "", redirectUri);
+    const verifier = store.get("verifier"), state = store.get("state");
+    store.del("verifier"); store.del("state");
+    if (q.has("error")) return showSetup("Spotify 没有授权：" + q.get("error"));
+    if (!state || q.get("state") !== state) return showSetup("登录信息已失效，请再点一次“连接 Spotify”。");
+    try { await tokenRequest({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: redirectUri, client_id: clientId(), code_verifier: verifier }); }
+    catch (e) { return showSetup("登录没有成功：" + e.message); }
+  }
+  if (store.get("refresh")) { showPlayer(); run(); } else showSetup();
+})();
+</script>
+</body>
+</html>
